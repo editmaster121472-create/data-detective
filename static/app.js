@@ -424,3 +424,37 @@ $('clearChat').addEventListener('click',()=>{chatHistory=[];lastAssistantReply='
     setStatus("video", "Could not check fal.ai connection.");
   });
 })();
+
+
+/* Honest live service readiness: the UI must not label unconfigured APIs as ready. */
+(async function loadServiceReadiness(){
+  const setValue=(id,value,ready)=>{
+    const el=document.getElementById(id);if(el)el.textContent=value;
+    if(el&&el.previousElementSibling&&el.previousElementSibling.classList.contains('system-indicator')){
+      el.previousElementSibling.classList.toggle('ready',!!ready);
+      el.previousElementSibling.classList.toggle('pending',!ready);
+    }
+  };
+  try{
+    const response=await fetch('/api/status',{headers:{'Accept':'application/json'}});
+    if(!response.ok)throw new Error('status unavailable');
+    const s=await response.json();
+    const chat=s.chat_configured===true;
+    setValue('chatStatusValue',chat?'Connected':'Setup required',chat);
+    setValue('imageStatusValue',s.image_configured?'Connected':'API key required',!!s.image_configured);
+    setValue('videoStatusValue',s.video_configured?'Connected':'API key required',!!s.video_configured);
+    setValue('taskStatusValue',s.tasks_configured?'Owner login ready':'Owner setup required',!!s.tasks_configured);
+    setValue('csvStatusValue',s.csv_analysis?'Available':'Unavailable',!!s.csv_analysis);
+    const chatLabel=document.getElementById('chatServiceStatus');
+    if(chatLabel)chatLabel.textContent=chat?'AI service connected':'AI service setup required';
+    const sidebar=document.getElementById('sidebarReady');
+    if(sidebar)sidebar.textContent=chat?'Chat service connected':'Workspace online';
+    const detail=document.getElementById('sidebarReadyDetail');
+    if(detail)detail.textContent=chat?'AI chat · CSV analysis':'CSV analysis · voice tools';
+  }catch(_error){
+    const label=document.getElementById('chatServiceStatus');
+    if(label)label.textContent='Could not check AI service';
+    const sidebar=document.getElementById('sidebarReady');
+    if(sidebar)sidebar.textContent='Status unavailable';
+  }
+})();
