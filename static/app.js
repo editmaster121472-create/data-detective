@@ -386,6 +386,7 @@ $('clearChat').addEventListener('click',()=>{chatHistory=[];lastAssistantReply='
     const prompt = byId(isImage ? "imagePrompt" : "videoPrompt").value.trim();
     if (!prompt) { setStatus(kind, "Please write a description first."); return; }
     const form = new FormData();
+    const csrf = document.querySelector('meta[name="dd-task-csrf"]')?.content || "";
     form.append("prompt", prompt);
     if (isImage) {
       form.append("aspect_ratio", byId("imageRatio").value);
@@ -397,7 +398,7 @@ $('clearChat').addEventListener('click',()=>{chatHistory=[];lastAssistantReply='
     setStatus(kind, "Sending your request to fal.ai…");
     byId(kind + "Result").replaceChildren();
     try {
-      const response = await fetch("/api/creative/" + kind, {method: "POST", body: form});
+      const response = await fetch("/api/creative/" + kind, {method: "POST", headers: {"X-CSRF-Token": csrf}, body: form});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Generation request failed.");
       if (kind === "image" && Array.isArray(data.images)) {
