@@ -7,6 +7,8 @@ import urllib.request
 import uuid
 
 from flask import Blueprint, jsonify, request, session
+from auth import auth_is_configured, owner_is_authenticated
+import hmac
 
 creative_bp = Blueprint("creative", __name__)
 _jobs = {}
@@ -53,6 +55,20 @@ def _owner():
     return session.get("owner_username", "local")
 
 
+def _creative_access_error(require_csrf=True):
+    """Require private owner authentication before spending fal.ai credits."""
+    if not auth_is_configured():
+        return jsonify({"error": "Image and video generation are locked until private Owner Login is configured."}), 503
+    if not owner_is_authenticated():
+        return jsonify({"error": "Owner login required. Please sign in first."}), 401
+    if require_csrf:
+        expected = str(session.get("task_csrf", ""))
+        supplied = str(request.headers.get("X-CSRF-Token", ""))
+        if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+            return jsonify({"error": "Security token expired. Refresh the page and try again."}), 403
+    return None
+
+
 def _normalise_video_result(result):
     video = result.get("video") if isinstance(result, dict) else None
     if isinstance(video, dict) and video.get("url"):
@@ -81,6 +97,9 @@ def creative_config():
 
 @creative_bp.post("/api/creative/image")
 def generate_image():
+    access_error = _creative_access_error()
+    if access_error:
+        return access_error
     prompt = str(request.form.get("prompt", "")).strip()
     if not prompt or len(prompt) > 1800:
         return jsonify({"error": "Write an image prompt (maximum 1,800 characters)."}), 400
@@ -108,6 +127,9 @@ def generate_image():
 
 @creative_bp.post("/api/creative/video")
 def generate_video():
+    access_error = _creative_access_error()
+    if access_error:
+        return access_error
     prompt = str(request.form.get("prompt", "")).strip()
     if not prompt or len(prompt) > 1200:
         return jsonify({"error": "Write a video prompt (maximum 1,200 characters)."}), 400
@@ -146,6 +168,9 @@ def generate_video():
 
 @creative_bp.get("/api/creative/status/<request_id>")
 def creative_status(request_id):
+    access_error = _creative_access_error(require_csrf=False)
+    if access_error:
+        return access_error
     job = _jobs.get(request_id)
     if not job or job["owner"] != _owner():
         return jsonify({"error": "Video request not found in this browser session. Start a new request."}), 404
