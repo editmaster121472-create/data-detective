@@ -292,6 +292,19 @@ def followup(session_id):
                         "chart": build_chart_data(session["rows"], session["columns"], session["profile"])})
 
 
+@app.get("/api/status")
+def public_status():
+    # Report readiness only; never expose secrets or provider credentials.
+    fal_ready = bool(os.getenv("FAL_KEY", "").strip())
+    return jsonify({
+        "chat_configured": bool(os.getenv("GROQ_API_KEY", "").strip()),
+        "image_configured": fal_ready,
+        "video_configured": fal_ready,
+        "tasks_configured": auth_is_configured(),
+        "csv_analysis": True,
+    })
+
+
 @app.post("/api/chat")
 @owner_required
 def general_chat():
