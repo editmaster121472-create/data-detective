@@ -103,5 +103,46 @@ class CsvAnalysisTests(unittest.TestCase):
             self.assertEqual(client.get("/").status_code, 200)
 
 
+    def test_general_chat_requires_groq_key(self):
+        settings = {
+            "GROQ_API_KEY": "",
+            "OWNER_USERNAME": "",
+            "OWNER_PASSWORD_HASH": "",
+        }
+        with patch.dict(os.environ, settings):
+            response = self.client.post("/api/chat", json={"message": "Explain photosynthesis"})
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("GROQ_API_KEY", response.get_json()["error"])
+
+    def test_general_chat_calls_configured_model_and_returns_answer(self):
+        settings = {
+            "GROQ_API_KEY": "test-key-not-real",
+            "GROQ_MODEL": "openai/gpt-oss-20b",
+            "OWNER_USERNAME": "",
+            "OWNER_PASSWORD_HASH": "",
+        }
+        fake_response = type("FakeResponse", (), {
+            "__enter__": lambda self: self,
+            "__exit__": lambda self, *args: None,
+            "read": lambda self: b'{"choices":[{"message":{"content":"Photosynthesis turns light into chemical energy."}}]}',
+        })()
+        with patch.dict(os.environ, settings):
+            with patch("server.urllib.request.urlopen", return_value=fake_response) as mocked:
+                response = self.client.post(
+                    "/api/chat",
+                    json={
+                        "message": "Explain photosynthesis",
+                        "history": [{"role": "user", "content": "What is a plant?"}],
+                    },
+                )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Photosynthesis", response.get_json()["answer"])
+        request = mocked.call_args.args[0]
+        self.assertIn("Bearer test-key-not-real", request.headers["Authorization"])
+        payload = __import__("json").loads(request.data.decode("utf-8"))
+        self.assertEqual(payload["model"], "openai/gpt-oss-20b")
+        self.assertEqual(payload["messages"][-1]["content"], "Explain photosynthesis")
+
+
 if __name__ == "__main__":
     unittest.main()
