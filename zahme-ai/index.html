@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.json">
+<title>ZAHME AI — ذاتی معاون</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#263650;--text:#eef4ff;--muted:#9fb0c8;--accent:#69d5bd;--blue:#719cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#1a3150 0,transparent 36%),var(--bg);color:var(--text);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif;min-height:100vh}
+main{max-width:850px;margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin:8px 0 22px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--blue));display:grid;place-items:center;color:#071421;font-weight:900;font-size:22px}.top h1{font-size:23px;margin:0}.top p{margin:3px 0;color:var(--muted);font-size:13px}
+.card{background:#111c2dcc;border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 40px #0002}.welcome{font-size:20px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px;line-height:1.7}
+.chat{height:260px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 2px}.msg{padding:11px 14px;border-radius:15px;max-width:90%;line-height:1.7;white-space:pre-wrap}.bot{background:#1b2c43;align-self:flex-start;border-bottom-right-radius:4px}.user{background:#174d4b;align-self:flex-end;border-bottom-left-radius:4px}
+input,textarea{width:100%;background:#0b1525;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:13px;font:inherit;outline:none}textarea{min-height:75px;resize:vertical}.composer{display:flex;gap:8px;margin-top:10px}.composer input{flex:1;min-width:0}
+button{border:0;border-radius:12px;padding:11px 15px;background:var(--accent);color:#071b1a;font-weight:750;font:inherit;cursor:pointer}button.secondary{background:#23344d;color:var(--text);border:1px solid #344966}button:active{transform:scale(.98)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.item{background:#0d1727;border:1px solid var(--line);padding:12px;border-radius:13px;margin-top:9px;display:flex;justify-content:space-between;gap:8px;align-items:center}.item small{color:var(--muted);display:block}.item button{padding:6px 10px;font-size:12px;background:#30425b;color:white}
+h2{font-size:17px;margin:0 0 6px}.row{display:flex;gap:8px;margin-top:9px}.row>*{flex:1;min-width:0}.status{color:var(--accent);font-size:12px;margin-top:8px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.chat{height:230px}.composer{flex-wrap:wrap}.composer input{flex-basis:100%}}
+</style></head>
+<body><main>
+<header class="top"><div class="logo">Z</div><div><h1>ZAHME AI</h1><p>آپ کا اردو ذاتی معاون</p></div></header>
+<section class="card"><h2 class="welcome">السلام علیکم! میں آپ کا معاون ہوں۔</h2><div class="muted">ابھی نوٹس، یاددہانی اور بنیادی وائس کمانڈز آپ کے اسی براؤزر میں چلتے ہیں۔</div>
+<div class="chat" id="chat" aria-live="polite"><div class="msg bot">آپ مجھ سے اردو میں بات کر سکتے ہیں۔ مثال: "نوٹ لکھو کل ویڈیو بنانی ہے" یا "وقت بتاؤ"۔</div></div>
+<div class="composer"><input id="prompt" placeholder="یہاں اپنا پیغام لکھیں…" autocomplete="off"><button id="send">بھیجیں</button><button class="secondary" id="mic" title="آواز سے بولیں">🎙️</button></div><div class="status" id="voiceStatus">وائس فیچر براؤزر کی سپورٹ پر منحصر ہے۔</div>
+<div class="actions"><button class="secondary" data-cmd="وقت بتاؤ">وقت بتاؤ</button><button class="secondary" data-cmd="میری مدد کرو">مدد</button><button class="secondary" data-cmd="نوٹس دکھاؤ">نوٹس دکھاؤ</button></div></section>
+<div class="grid"><section class="card"><h2>📝 میرے نوٹس</h2><textarea id="noteText" placeholder="اپنا نوٹ لکھیں…"></textarea><div class="actions"><button id="saveNote">نوٹ محفوظ کریں</button></div><div id="notes"></div></section>
+<section class="card"><h2>⏰ یاددہانی</h2><input id="remText" placeholder="کس بات کی یاددہانی؟"><div class="row"><input id="remTime" type="datetime-local"></div><div class="actions"><button id="addReminder">یاددہانی لگائیں</button></div><div class="muted">یاددہانی اسی براؤزر میں محفوظ ہوگی۔ وقت پر صفحہ کھلا ہونا ضروری ہے۔</div><div id="reminders"></div></section></div>
+<footer class="muted" style="text-align:center;margin-top:22px">ابتدائی ورژن · نجی ڈیٹا اسی ڈیوائس کے براؤزر میں محفوظ</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), load=k=>JSON.parse(localStorage.getItem(k)||"[]"), save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+function say(t){const el=document.createElement('div');el.className='msg bot';el.textContent=t;$('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight;if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ur-PK';speechSynthesis.speak(u)}}
+function user(t){const el=document.createElement('div');el.className='msg user';el.textContent=t;$('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight}
+function handle(t){const s=t.trim();if(!s)return;user(s);const q=s.toLowerCase();
+if(q.includes('وقت')||q.includes('time'))say('ابھی وقت ہے: '+new Date().toLocaleString('ur-PK',{dateStyle:'full',timeStyle:'short'}));
+else if(q.includes('نوٹ دکھ')||q.includes('notes')){const n=load('zahme-notes');say(n.length?'آپ کے محفوظ نوٹس: '+n.map((x,i)=>(i+1)+'. '+x.text).join('، '):'ابھی کوئی نوٹ محفوظ نہیں۔')}
+else if(q.includes('نوٹ')||q.includes('یاد رکھ')){const text=s.replace(/^(نوٹ لکھو|نوٹ|یاد رکھو|یاد رکھ)s*/,'').trim();if(text){const n=load('zahme-notes');n.unshift({text,at:Date.now()});save('zahme-notes',n);render();say('آپ کا نوٹ محفوظ کر دیا ہے۔')}else say('نوٹ لکھنے کے لیے نوٹس والے خانے میں عبارت درج کریں۔')}
+else if(q.includes('مدد')||q.includes('help'))say('میں اس ابتدائی ورژن میں وقت بتا سکتا ہوں، نوٹس محفوظ کر سکتا ہوں اور یاددہانیاں لگا سکتا ہوں۔ مکمل AI جوابات اور موبائل ایپس کا کنٹرول ابھی شامل نہیں ہوا۔');
+else say('آپ کا پیغام موصول ہوا۔ اس ابتدائی ورژن میں مکمل AI چیٹ سرور ابھی منسلک نہیں؛ فی الحال نوٹس، وقت اور یاددہانی کے کام دستیاب ہیں۔');
+}
+$('send').onclick=()=>{handle($('prompt').value);$('prompt').value=''};$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
+document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>handle(b.dataset.cmd));
+$('saveNote').onclick=()=>{const text=$('noteText').value.trim();if(!text)return;const n=load('zahme-notes');n.unshift({text,at:Date.now()});save('zahme-notes',n);$('noteText').value='';render();say('نوٹ محفوظ ہو گیا۔')};
+function render(){const n=load('zahme-notes');$('notes').innerHTML='';n.forEach((x,i)=>{const d=document.createElement('div');d.className='item';const span=document.createElement('span');span.textContent=x.text;const b=document.createElement('button');b.textContent='حذف';b.onclick=()=>{n.splice(i,1);save('zahme-notes',n);render()};d.append(span,b);$('notes').append(d)});
+const r=load('zahme-reminders');$('reminders').innerHTML='';r.forEach((x,i)=>{const d=document.createElement('div');d.className='item';const span=document.createElement('span');span.textContent=x.text;const small=document.createElement('small');small.textContent=new Date(x.when).toLocaleString('ur-PK');span.append(small);const b=document.createElement('button');b.textContent='حذف';b.onclick=()=>{r.splice(i,1);save('zahme-reminders',r);render()};d.append(span,b);$('reminders').append(d)})}
+$('addReminder').onclick=()=>{const text=$('remText').value.trim(),when=new Date($('remTime').value).getTime();if(!text||!when||when<Date.now()){say('براہ کرم درست عبارت اور مستقبل کا وقت منتخب کریں۔');return}const r=load('zahme-reminders');r.push({text,when,notified:false});save('zahme-reminders',r);$('remText').value='';render();say('یاددہانی محفوظ ہو گئی۔ وقت پر اس صفحے کو کھلا رکھیں۔')};
+function checkReminders(){const r=load('zahme-reminders');let changed=false;r.forEach(x=>{if(!x.notified&&x.when<=Date.now()){x.notified=true;changed=true;alert('ZAHME AI یاددہانی: '+x.text);say('یاددہانی: '+x.text)}});if(changed)save('zahme-reminders',r)}
+$('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('voiceStatus').textContent='اس براؤزر میں وائس شناخت دستیاب نہیں۔ Chrome میں کوشش کریں۔';return}const rec=new SR();rec.lang='ur-PK';rec.onstart=()=>$('voiceStatus').textContent='سن رہا ہوں…';rec.onresult=e=>{const t=e.results[0][0].transcript;$('prompt').value=t;handle(t);$('prompt').value=''};rec.onerror=()=>$('voiceStatus').textContent='آواز شناخت نہیں ہو سکی؛ مائیک کی اجازت چیک کریں۔';rec.onend=()=>$('voiceStatus').textContent='وائس فیچر تیار ہے۔';rec.start()};
+render();setInterval(checkReminders,15000);if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
