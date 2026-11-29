@@ -26,7 +26,7 @@ $('analyze').addEventListener('click',async()=>{const f=fileInput.files[0];if(!f
 $('sendFollowup').addEventListener('click',async()=>{const q=$('followup').value.trim();if(!q||!sessionId)return;$('sendFollowup').disabled=true;progress('Checking your follow-up question…','Using the same uploaded dataset');try{const r=await fetch('/api/followup/'+sessionId,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Follow-up failed');$('downloadReport').href=d.report_url;showAnswer($('answer').textContent+'\n\nYOU: '+q+'\n\nDATA DETECTIVE: '+d.answer);renderChart(d.chart);$('followup').value=''}catch(e){$('progressText').textContent=e.message;$('progressTitle').textContent='Could not continue'}finally{$('sendFollowup').disabled=false}});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-/* General Gemini chat */
+/* ZAHME AI general-purpose chat */
 const chatForm=$('chatForm'),chatInput=$('chatInput'),chatMessages=$('chatMessages');
 let chatHistory=[];
 let lastAssistantReply='';
