@@ -248,7 +248,44 @@ def remove_task(task_id):
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    # Owner sign-in has been removed; send visitors to the public dashboard.
+    if not auth_is_configured():
+        return (
+            "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>ZAHME AI owner setup</title></head><body style='font-family:system-ui;max-width:560px;margin:12vh auto;padding:24px'>"
+            "<h1>Owner sign-in is not configured</h1><p>Set OWNER_USERNAME and OWNER_PASSWORD_HASH in the private server environment, then reload this page.</p>"
+            "<p>Generate the password hash with Werkzeug generate_password_hash. Never put your password in a public file.</p>"
+            "<p><a href='/'>Return to ZAHME AI</a></p></body></html>"
+        ), 503
+
+    if request.method == "GET":
+        csrf_token = secrets.token_urlsafe(32)
+        session["login_csrf"] = csrf_token
+        return (
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<meta name='theme-color' content='#101014'><title>ZAHME AI — Owner sign in</title>"
+            "<style>body{margin:0;background:#101014;color:#f4f4f5;font:15px system-ui;display:grid;min-height:100vh;place-items:center}"
+            "main{width:min(390px,calc(100% - 40px));padding:28px;background:#19191f;border:1px solid #393842;border-radius:18px}"
+            "h1{font-size:25px;margin-top:0}label{display:block;margin:16px 0 7px;color:#c4b5fd}"
+            "input{box-sizing:border-box;width:100%;padding:13px;border:1px solid #45434e;border-radius:9px;background:#222228;color:white}"
+            "button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:9px;background:#a78bfa;color:#191323;font-weight:800}</style></head>"
+            "<body><main><h1>ZAHME AI</h1><p>Private owner sign in</p>"
+            "<form method='post' action='/login'><input type='hidden' name='csrf_token' value='" + csrf_token + "'>"
+            "<label for='username'>Owner username</label><input id='username' name='username' autocomplete='username' required>"
+            "<label for='password'>Password</label><input id='password' name='password' type='password' autocomplete='current-password' required>"
+            "<button type='submit'>Sign in</button></form></main></body></html>"
+        )
+
+    expected = str(session.pop("login_csrf", ""))
+    supplied = str(request.form.get("csrf_token", ""))
+    if not expected or not supplied or not secrets.compare_digest(expected, supplied):
+        return "Security token expired. Refresh and try again.", 403
+    if not verify_owner_credentials(request.form.get("username"), request.form.get("password")):
+        return "Invalid owner username or password.", 401
+
+    session.clear()
+    session["owner_username"] = os.getenv("OWNER_USERNAME", "").strip()
+    session["task_csrf"] = secrets.token_urlsafe(32)
     return redirect(url_for("home"))
 
 @app.get("/api/sample")
