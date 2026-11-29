@@ -270,7 +270,7 @@ def login():
             "input{box-sizing:border-box;width:100%;padding:13px;border:1px solid #45434e;border-radius:9px;background:#222228;color:white}"
             "button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:9px;background:#a78bfa;color:#191323;font-weight:800}</style></head>"
             "<body><main><h1>ZAHME AI</h1><p>Private owner sign in</p>"
-            "<form method='post' action='/login'><input type='hidden' name='csrf_token' value='" + csrf_token + "'>"
+            '<form method="post" action="/login"><input type="hidden" name="csrf_token" value="' + csrf_token + '">'
             "<label for='username'>Owner username</label><input id='username' name='username' autocomplete='username' required>"
             "<label for='password'>Password</label><input id='password' name='password' type='password' autocomplete='current-password' required>"
             "<button type='submit'>Sign in</button></form></main></body></html>"
