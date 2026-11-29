@@ -32,7 +32,7 @@ footer{margin-top:55px;padding:22px 0;border-top:1px solid var(--line);display:f
 const $=id=>document.getElementById(id),load=k=>JSON.parse(localStorage.getItem(k)||"[]"),save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 function say(t){const el=document.createElement('div');el.className='msg bot';el.textContent=t;$('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight;if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ur-PK';speechSynthesis.speak(u)}}
 function user(t){const el=document.createElement('div');el.className='msg user';el.textContent=t;$('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight}
-const AI_API_URL='https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev';
+const AI_API_URL='https://throbbing-haze-c2c7.editmaster1214-72.workers.dev';
 const chatHistory=[];
 async function askAI(question){
  const status=$('voiceStatus');const bubble=document.createElement('div');bubble.className='msg bot';bubble.textContent='سوچ رہا ہوں…';$('chat').append(bubble);$('chat').scrollTop=$('chat').scrollHeight;
