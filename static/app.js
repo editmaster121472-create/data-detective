@@ -34,7 +34,7 @@ try{chatHistory=JSON.parse(localStorage.getItem('dd_chat_history')||'[]');if(!Ar
 function saveChat(){try{localStorage.setItem('dd_chat_history',JSON.stringify(chatHistory.slice(-40)));}catch(_e){}}
 function renderChat(){
   chatMessages.replaceChildren();
-  if(!chatHistory.length){const welcome=document.createElement('div');welcome.className='chat-welcome';welcome.textContent='Hello! I’m Data Detective. Ask me anything to get started.';chatMessages.appendChild(welcome);return;}
+  if(!chatHistory.length){const welcome=document.createElement('div');welcome.className='chat-welcome';welcome.textContent='Hello! I’m ZAHME AI. Ask me anything to get started.';chatMessages.appendChild(welcome);return;}
   chatHistory.forEach(item=>{const bubble=document.createElement('div');bubble.className='chat-bubble '+(item.role==='user'?'chat-user':'chat-ai');bubble.textContent=item.content;chatMessages.appendChild(bubble);});
   chatMessages.scrollTop=chatMessages.scrollHeight;
 }
